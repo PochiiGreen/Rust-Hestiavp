@@ -73,6 +73,8 @@ User=${user}
 Group=${user}
 WorkingDirectory=${project}
 Environment=RUST_SOCKET=${socket_path}
+Environment=RUST_TEMPLATE=${project}/templates/index.html
+Environment=HESTIA_DOMAIN=${domain}
 Environment=RUST_LOG=info
 ExecStart=${binary_path}
 Restart=on-failure

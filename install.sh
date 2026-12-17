@@ -25,14 +25,14 @@ NC='\033[0m'
 print_banner() {
 	echo -e "${MAGENTA}${BOLD}"
 	cat << 'EOF'
- ____   ___   ____ _   _ ___ ___    ____  _____ __   __
-|  _ \ / _ \ / ___| | | |_ _|_ _|  |  _ \| ____|\ \ / /
-| |_) | | | | |   | |_| || || ||   | | | |  _|   \ V / 
-|  __/| |_| | |___|  _  || || ||   | |_| | |___   | |  
-|_|    \___/ \____|_| |_|___|___|  |____/|_____|  |_|  
+ _ __                    _        _   _             _
+| '_ \    ___     ___   | |__    (_) (_)         __| |   ___  __   __
+| |_) |  / _ \   / __|  | '_ \   | | | |  ___   / _` |  / _ \ \ \ / /
+| .__/  | (_) | | (__   | | | |  | | | |       | (_| | |  __/  \ V /
+|_|      \___/   \___|  |_| |_|  |_| |_|        \__,_|  \___|   \_/
 EOF
 	echo -e "${NC}"
-	echo -e "${CYAN}${BOLD}      POCHII-DEV  |  Rust Quick Install App  |  HestiaCP v1.10.10${NC}"
+	echo -e "${CYAN}${BOLD}      pochii-dev  |  Rust Quick Install App  |  HestiaCP v1.10.10${NC}"
 	echo -e "${DIM}      https://github.com/PochiiGreen/Rust-Hestiavp${NC}"
 	echo
 }
@@ -84,12 +84,15 @@ verify_installation() {
 	check "Thumbnail rust-logo.svg" test -f "$HESTIA_DIR/web/src/app/WebApp/Installers/Rust/rust-logo.svg"
 	check "Starter Cargo.toml" test -f "$HESTIA_DIR/web/src/app/WebApp/Installers/Rust/starter/Cargo.toml"
 	check "Starter src/main.rs" test -f "$HESTIA_DIR/web/src/app/WebApp/Installers/Rust/starter/src/main.rs"
+	check "Starter templates/index.html" test -f "$HESTIA_DIR/web/src/app/WebApp/Installers/Rust/starter/templates/index.html"
 	check "Comando v-add-rust-app" test -x "$HESTIA_DIR/bin/v-add-rust-app"
 	check "Comando v-delete-rust-app" test -x "$HESTIA_DIR/bin/v-delete-rust-app"
-	check "v-run-cli-cmd permite cargo" grep -q "basecmd' != 'cargo'" "$HESTIA_DIR/bin/v-run-cli-cmd"
+	check "v-run-cli-cmd permite cargo" grep -q "!= 'cargo'" "$HESTIA_DIR/bin/v-run-cli-cmd"
 	check "HestiaApp.php parcheado (runCargo)" grep -q "function runCargo" "$HESTIA_DIR/web/src/app/System/HestiaApp.php"
 	check "Plantilla nginx rust.tpl" test -f "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.tpl"
 	check "Plantilla nginx rust.stpl" test -f "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.stpl"
+	check "rust.tpl es reverse proxy" grep -q "proxy_pass http://unix:" "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.tpl"
+	check "rust.stpl es reverse proxy" grep -q "proxy_pass http://unix:" "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.stpl"
 	check "cargo en /usr/local/bin" test -x /usr/local/bin/cargo
 	check "rustc en /usr/local/bin" test -x /usr/local/bin/rustc
 

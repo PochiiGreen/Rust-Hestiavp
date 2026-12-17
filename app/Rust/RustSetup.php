@@ -57,6 +57,7 @@ class RustSetup extends BaseSetup
 
         $this->appcontext->addDirectory($projectDir);
         $this->appcontext->addDirectory($projectDir . "/src");
+        $this->appcontext->addDirectory($projectDir . "/templates");
 
         $this->appcontext->createFile(
             $projectDir . "/Cargo.toml",
@@ -65,6 +66,10 @@ class RustSetup extends BaseSetup
         $this->appcontext->createFile(
             $projectDir . "/src/main.rs",
             file_get_contents(__DIR__ . "/starter/src/main.rs"),
+        );
+        $this->appcontext->createFile(
+            $projectDir . "/templates/index.html",
+            file_get_contents(__DIR__ . "/starter/templates/index.html"),
         );
 
         // Compile the Axum starter as the target user (cargo is whitelisted in

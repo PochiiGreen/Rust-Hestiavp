@@ -1,9 +1,9 @@
 ```text
- ____   ___   ____ _   _ ___ ___    ____  _____ __   __
-|  _ \ / _ \ / ___| | | |_ _|_ _|  |  _ \| ____|\ \ / /
-| |_) | | | | |   | |_| || || ||   | | | |  _|   \ V / 
-|  __/| |_| | |___|  _  || || ||   | |_| | |___   | |  
-|_|    \___/ \____|_| |_|___|___|  |____/|_____|  |_|  
+ _ __                    _        _   _             _
+| '_ \    ___     ___   | |__    (_) (_)         __| |   ___  __   __
+| |_) |  / _ \   / __|  | '_ \   | | | |  ___   / _` |  / _ \ \ \ / /
+| .__/  | (_) | | (__   | | | |  | | | |       | (_| | |  __/  \ V /
+|_|      \___/   \___|  |_| |_|  |_| |_|        \__,_|  \___|   \_/
 ```
 
 <div align="center">
@@ -43,7 +43,7 @@ Cada instalación:
 +--------------------------------------------------------------+
 |  RustSetup::setupApplication()                               |
 |                                                              |
-|  1. crea  public_html/rust-app/{Cargo.toml,src/main.rs}      |
+|  1. crea  public_html/rust-app/{Cargo.toml,src/*,templates/*} |
 |  2. ejecuta  cargo build --release                           |
 |  3. llama a  v-add-rust-app <user> <dominio> rust-app        |
 +--------------------------------------------------------------+
@@ -176,8 +176,9 @@ sudo systemctl restart hestia || true
    - El campo de versión de PHP aparece automáticamente; es irrelevante para Rust.
 4. Espera la compilación (la primera vez descarga crates y tarda varios minutos).
 5. Prueba:
-   - `https://<dominio>/` → `Hello from Rust + Axum on HestiaCP!`
+   - `https://<dominio>/` → página de estado **Rust + Axum · HestiaCP Quick Install App**
    - `https://<dominio>/health` → `ok`
+   - `https://<dominio>/api/status` → JSON con dominio, host, socket y uptime
 
 ### Servicio systemd
 
@@ -186,6 +187,26 @@ systemctl status 'hestia-rust-<user>-<dominio>.service'
 journalctl -u 'hestia-rust-<user>-<dominio>.service' -n 50 --no-pager
 ```
 
+### Plantilla web incluida
+
+El starter sirve una página HTML de estado (`templates/index.html`) que consulta
+`/api/status` cada 10 s y muestra:
+
+- Estado de la app (`Funcionando`)
+- Runtime (Rust), versión, framework (Axum), instalador (Quick Install App)
+- Dominio, host, servicio, socket y uptime
+
+La plantilla se lee en cada petición desde
+`public_html/rust-app/templates/index.html`, así que puedes editarla y recargar
+el navegador sin recompilar. Si el archivo no existe, se usa la copia embebida en
+el binario.
+
+| Método | Ruta | Respuesta |
+| --- | --- | --- |
+| `GET` | `/` | Página HTML de estado |
+| `GET` | `/health` | `ok` |
+| `GET` | `/api/status` | JSON con estado y datos del servicio |
+
 ---
 
 ## Verificación
@@ -193,6 +214,9 @@ journalctl -u 'hestia-rust-<user>-<dominio>.service' -n 50 --no-pager
 ```bash
 # Probar el socket directamente
 curl --unix-socket /home/<user>/web/<dominio>/public_html/rust-app/rust.sock http://localhost/
+
+# Ver el JSON de estado
+curl --unix-socket /home/<user>/web/<dominio>/public_html/rust-app/rust.sock http://localhost/api/status
 
 # Plantilla activa (debe ser "rust")
 /usr/local/hestia/bin/v-list-web-domain <user> <dominio> json | grep -i '"TPL"'
@@ -243,8 +267,10 @@ Rust-Hestiavp/
 │       ├── RustSetup.php                   # Installer (API 1.10.10)
 │       ├── rust-logo.svg                   # Thumbnail (<=300px)
 │       └── starter/
-│           ├── Cargo.toml                  # Axum 0.8 + Tokio
-│           └── src/main.rs                 # Server en UnixListener
+│           ├── Cargo.toml                  # Axum 0.8 + Tokio + serde_json
+│           ├── src/main.rs                 # Server en UnixListener + endpoints
+│           └── templates/
+│               └── index.html              # Página de estado (editable)
 ├── core/
 │   ├── bin/
 │   │   ├── v-run-cli-cmd                   # 1.10.10 + cargo/rustc en whitelist

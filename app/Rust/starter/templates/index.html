@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust + Axum · HestiaCP Quick Install App</title>
+<style>
+  :root {
+    --bg: #0c0e14;
+    --bg2: #111523;
+    --card: #151a28;
+    --border: #232a3d;
+    --text: #e8ecf5;
+    --muted: #93a0b8;
+    --rust: #ce4a2d;
+    --purple: #8b5cf6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(206,74,45,.22), transparent 60%),
+      radial-gradient(900px 500px at 92% 0%, rgba(139,92,246,.18), transparent 60%),
+      linear-gradient(180deg, var(--bg2), var(--bg));
+    padding: 44px 18px 64px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  .hero { text-align: center; margin-bottom: 30px; }
+  .logo {
+    width: 86px; height: 86px; margin: 0 auto 18px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #2a1520, #141826);
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 44px rgba(206,74,45,.28);
+  }
+  .badge {
+    display: inline-block; margin-bottom: 14px;
+    padding: 6px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: #d9c9ff; background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.4);
+  }
+  h1 { margin: 0 0 8px; font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.02em; }
+  h1 .rust { color: var(--rust); }
+  .sub { margin: 0; color: var(--muted); font-size: 16px; }
+  .status {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 20px; padding: 9px 16px; border-radius: 999px;
+    font-weight: 700; font-size: 14px;
+    border: 1px solid var(--border); background: rgba(255,255,255,.03);
+  }
+  .status.pending { color: var(--yellow); border-color: rgba(245,158,11,.4); }
+  .status.ok { color: var(--green); border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.08); }
+  .status.fail { color: var(--red); border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.08); }
+  .grid {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    margin-top: 30px;
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0));
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .card .label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 6px; }
+  .card .value { font-size: 16px; font-weight: 650; word-break: break-word; }
+  .card .value.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; font-weight: 500; color: #c9d3e6; }
+  .panel {
+    margin-top: 18px; border: 1px solid var(--border); border-radius: var(--radius);
+    background: rgba(10,12,18,.55); padding: 18px 20px;
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 15px; letter-spacing: .02em; }
+  .endpoint { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px dashed rgba(255,255,255,.06); font-size: 14px; }
+  .endpoint:last-child { border-bottom: 0; }
+  .method { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; color: #0c0e14; background: var(--green); padding: 2px 7px; border-radius: 6px; }
+  .endpoint code { font-family: ui-monospace, monospace; color: #dbe4f5; }
+  .endpoint .desc { color: var(--muted); margin-left: auto; text-align: right; }
+  footer { margin-top: 34px; text-align: center; color: var(--muted); font-size: 13px; }
+  footer a { color: #c4b5fd; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  @media (max-width: 560px) { .endpoint { flex-wrap: wrap; } .endpoint .desc { margin-left: 0; width: 100%; text-align: left; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="logo">
+      <svg width="48" height="48" viewBox="0 0 200 200" aria-hidden="true">
+        <g transform="translate(100 100)" fill="#ce4a2d">
+          <rect x="-10" y="-80" width="20" height="38" rx="3"/>
+          <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(45)"/>
+          <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(90)"/>
+          <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(135)"/>
+          <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(180)"/>
+          <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(225)"/>
+          <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(270)"/>
+          <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(315)"/>
+          <circle r="58"/>
+        </g>
+        <circle cx="100" cy="100" r="44" fill="#141826"/>
+        <text x="100" y="127" text-anchor="middle" font-family="Arial, sans-serif" font-size="74" font-weight="700" fill="#ffffff">R</text>
+      </svg>
+    </div>
+    <div class="badge">HestiaCP · Quick Install App</div>
+    <h1><span class="rust">Rust</span> + Axum</h1>
+    <p class="sub">Tu aplicación web está instalada y ejecutándose en este dominio.</p>
+    <div id="status" class="status pending">● Comprobando…</div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="label">Estado</div><div class="value" id="ok">—</div></div>
+    <div class="card"><div class="label">Runtime</div><div class="value">Rust <span id="version"></span></div></div>
+    <div class="card"><div class="label">Framework</div><div class="value">Axum</div></div>
+    <div class="card"><div class="label">Instalador</div><div class="value">Quick Install App</div></div>
+    <div class="card"><div class="label">Dominio</div><div class="value mono" id="domain">—</div></div>
+    <div class="card"><div class="label">Host</div><div class="value mono" id="hostname">—</div></div>
+    <div class="card"><div class="label">Servicio</div><div class="value">systemd</div></div>
+    <div class="card"><div class="label">Socket</div><div class="value mono" id="socket">—</div></div>
+    <div class="card"><div class="label">Uptime</div><div class="value" id="uptime">—</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Endpoints de comprobación</h2>
+    <div class="endpoint"><span class="method">GET</span><code>/</code><span class="desc">Esta página</span></div>
+    <div class="endpoint"><span class="method">GET</span><code>/health</code><span class="desc">Responde <code>ok</code></span></div>
+    <div class="endpoint"><span class="method">GET</span><code>/api/status</code><span class="desc">Estado en JSON</span></div>
+  </div>
+
+  <p class="note">Plantilla en <code>public_html/rust-app/templates/index.html</code>. Puedes editarla y recargar; no hace falta recompilar.</p>
+
+  <footer>
+    Instalado con el <strong>Quick Install App</strong> de HestiaCP · hecho por
+    <a href="https://github.com/PochiiGreen/Rust-Hestiavp" target="_blank" rel="noopener">Pochii-DEV</a>
+  </footer>
+</div>
+
+<script>
+  function formatUptime(total) {
+    total = Number(total) || 0;
+    if (total < 60) return total + ' s';
+    if (total < 3600) return Math.floor(total / 60) + ' min ' + (total % 60) + ' s';
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    if (h < 24) return h + ' h ' + m + ' min';
+    const d = Math.floor(h / 24);
+    return d + ' d ' + (h % 24) + ' h';
+  }
+
+  async function loadStatus() {
+    const statusEl = document.getElementById('status');
+    try {
+      const res = await fetch('/api/status', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      statusEl.textContent = '● Funcionando';
+      statusEl.className = 'status ok';
+
+      document.getElementById('ok').textContent = data.status || 'Funcionando';
+      document.getElementById('domain').textContent = data.domain || '—';
+      document.getElementById('hostname').textContent = data.hostname || '—';
+      document.getElementById('socket').textContent = data.socket || '—';
+      document.getElementById('version').textContent = data.version ? 'v' + data.version : '';
+      document.getElementById('uptime').textContent = formatUptime(data.uptime_seconds);
+    } catch (err) {
+      statusEl.textContent = '● Sin respuesta del backend';
+      statusEl.className = 'status fail';
+    }
+  }
+
+  loadStatus();
+  setInterval(loadStatus, 10000);
+</script>
+</body>
+</html>
