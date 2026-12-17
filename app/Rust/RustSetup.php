@@ -83,5 +83,12 @@ class RustSetup extends BaseSetup
 
         // Create + enable + start the systemd unit and expose the socket.
         $this->appcontext->createRustApp($domain, "rust-app");
+
+        // Apache2 + nginx proxy stack (WEB_SYSTEM=apache2, PROXY_SYSTEM=nginx):
+        // BaseSetup only changes the Apache2 template, so select the "rust"
+        // nginx PROXY template so requests go straight to the Rust socket.
+        if (!empty($_SESSION["PROXY_SYSTEM"])) {
+            $this->appcontext->changeProxyTemplate($domain, "rust");
+        }
     }
 }

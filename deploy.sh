@@ -113,12 +113,19 @@ if [ "$DO_CORE" = "1" ]; then
 	install -m 755 "$SCRIPT_DIR/core/bin/v-add-rust-app" "$HESTIA_DIR/bin/v-add-rust-app"
 	install -m 755 "$SCRIPT_DIR/core/bin/v-delete-rust-app" "$HESTIA_DIR/bin/v-delete-rust-app"
 
-	echo "==> Instalando las plantillas nginx de reverse proxy"
+	echo "==> Instalando las plantillas nginx de reverse proxy (nginx + php-fpm)"
 	install -d -m 755 "$HESTIA_DIR/data/templates/web/nginx/php-fpm"
 	install -m 644 "$SCRIPT_DIR/core/templates/nginx/php-fpm/rust.tpl" \
 		"$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.tpl"
 	install -m 644 "$SCRIPT_DIR/core/templates/nginx/php-fpm/rust.stpl" \
 		"$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.stpl"
+
+	echo "==> Instalando las plantillas nginx PROXY (Apache2 + nginx proxy)"
+	install -d -m 755 "$HESTIA_DIR/data/templates/web/nginx"
+	install -m 644 "$SCRIPT_DIR/core/templates/nginx/rust.tpl" \
+		"$HESTIA_DIR/data/templates/web/nginx/rust.tpl"
+	install -m 644 "$SCRIPT_DIR/core/templates/nginx/rust.stpl" \
+		"$HESTIA_DIR/data/templates/web/nginx/rust.stpl"
 
 	echo "==> Parcheando HestiaApp.php"
 	python3 "$SCRIPT_DIR/core/patch_hestiaapp.py" \

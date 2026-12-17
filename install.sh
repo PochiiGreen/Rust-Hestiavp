@@ -89,10 +89,15 @@ verify_installation() {
 	check "Comando v-delete-rust-app" test -x "$HESTIA_DIR/bin/v-delete-rust-app"
 	check "v-run-cli-cmd permite cargo" grep -q "!= 'cargo'" "$HESTIA_DIR/bin/v-run-cli-cmd"
 	check "HestiaApp.php parcheado (runCargo)" grep -q "function runCargo" "$HESTIA_DIR/web/src/app/System/HestiaApp.php"
+	check "HestiaApp.php parcheado (changeProxyTemplate)" grep -q "function changeProxyTemplate" "$HESTIA_DIR/web/src/app/System/HestiaApp.php"
 	check "Plantilla nginx rust.tpl" test -f "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.tpl"
 	check "Plantilla nginx rust.stpl" test -f "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.stpl"
-	check "rust.tpl es reverse proxy" grep -q "proxy_pass http://unix:" "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.tpl"
-	check "rust.stpl es reverse proxy" grep -q "proxy_pass http://unix:" "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.stpl"
+	check "rust.tpl (nginx) es reverse proxy" grep -q "proxy_pass http://unix:" "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.tpl"
+	check "rust.stpl (nginx) es reverse proxy" grep -q "proxy_pass http://unix:" "$HESTIA_DIR/data/templates/web/nginx/php-fpm/rust.stpl"
+	check "Proxy template nginx rust.tpl" test -f "$HESTIA_DIR/data/templates/web/nginx/rust.tpl"
+	check "Proxy template nginx rust.stpl" test -f "$HESTIA_DIR/data/templates/web/nginx/rust.stpl"
+	check "rust.tpl (proxy) apunta al socket" grep -q "proxy_pass http://unix:" "$HESTIA_DIR/data/templates/web/nginx/rust.tpl"
+	check "rust.stpl (proxy) apunta al socket" grep -q "proxy_pass http://unix:" "$HESTIA_DIR/data/templates/web/nginx/rust.stpl"
 	check "cargo en /usr/local/bin" test -x /usr/local/bin/cargo
 	check "rustc en /usr/local/bin" test -x /usr/local/bin/rustc
 

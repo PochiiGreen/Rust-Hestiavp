@@ -134,9 +134,14 @@ sudo install -m 755 core/bin/v-run-cli-cmd     /usr/local/hestia/bin/v-run-cli-c
 sudo install -m 755 core/bin/v-add-rust-app    /usr/local/hestia/bin/v-add-rust-app
 sudo install -m 755 core/bin/v-delete-rust-app /usr/local/hestia/bin/v-delete-rust-app
 
-# 3) Plantillas nginx reverse proxy
+# 3a) Plantillas nginx reverse proxy (stack nginx + php-fpm)
+sudo install -d -m 755 /usr/local/hestia/data/templates/web/nginx/php-fpm
 sudo install -m 644 core/templates/nginx/php-fpm/rust.tpl  /usr/local/hestia/data/templates/web/nginx/php-fpm/rust.tpl
 sudo install -m 644 core/templates/nginx/php-fpm/rust.stpl /usr/local/hestia/data/templates/web/nginx/php-fpm/rust.stpl
+
+# 3b) Plantillas nginx PROXY (stack Apache2 + nginx proxy)
+sudo install -m 644 core/templates/nginx/rust.tpl  /usr/local/hestia/data/templates/web/nginx/rust.tpl
+sudo install -m 644 core/templates/nginx/rust.stpl /usr/local/hestia/data/templates/web/nginx/rust.stpl
 
 # 4) Parche de HestiaApp.php (idempotente)
 sudo python3 core/patch_hestiaapp.py \
@@ -160,8 +165,9 @@ sudo systemctl restart hestia || true
 | `v-run-cli-cmd` (whitelist + `cargo`/`rustc`) | `/usr/local/hestia/bin/v-run-cli-cmd` |
 | `v-add-rust-app` | `/usr/local/hestia/bin/v-add-rust-app` |
 | `v-delete-rust-app` | `/usr/local/hestia/bin/v-delete-rust-app` |
-| Plantillas nginx reverse proxy | `/usr/local/hestia/data/templates/web/nginx/php-fpm/rust.tpl` y `rust.stpl` |
-| Métodos `runCargo` / `createRustApp` / `deleteRustApp` | `/usr/local/hestia/web/src/app/System/HestiaApp.php` |
+| Plantillas nginx reverse proxy (nginx + php-fpm) | `/usr/local/hestia/data/templates/web/nginx/php-fpm/rust.tpl` y `rust.stpl` |
+| Plantillas nginx PROXY (Apache2 + nginx) | `/usr/local/hestia/data/templates/web/nginx/rust.tpl` y `rust.stpl` |
+| Métodos `runCargo` / `createRustApp` / `deleteRustApp` / `changeProxyTemplate` | `/usr/local/hestia/web/src/app/System/HestiaApp.php` |
 | Toolchain Rust (rustup + stable) | `/usr/local/rustup`, `/usr/local/cargo`, wrappers en `/usr/local/bin/cargo` y `rustc` |
 | Backup de archivos modificados | `/root/hestia-rust-backup-<fecha>/` |
 
@@ -207,6 +213,24 @@ el binario.
 | `GET` | `/health` | `ok` |
 | `GET` | `/api/status` | JSON con estado y datos del servicio |
 
+### Stack Apache2 + nginx proxy
+
+Este proyecto soporta los dos stacks de HestiaCP:
+
+| Stack | Web Template | Proxy Template | Plantilla usada |
+| --- | --- | --- | --- |
+| nginx + php-fpm | `rust` | — | `data/templates/web/nginx/php-fpm/rust.tpl|stpl` |
+| Apache2 + nginx proxy | `default` | `rust` | `data/templates/web/nginx/rust.tpl|stpl` |
+
+En el segundo caso el instalador selecciona automáticamente la plantilla proxy
+`rust`. Si el dominio ya existía, también puedes aplicarla a mano:
+
+- Panel: **Web → dominio → Proxy Template → rust → Save**
+- CLI:
+  ```bash
+  /usr/local/hestia/bin/v-change-web-domain-proxy-tpl <user> <dominio> rust
+  ```
+
 ---
 
 ## Verificación
@@ -218,8 +242,8 @@ curl --unix-socket /home/<user>/web/<dominio>/public_html/rust-app/rust.sock htt
 # Ver el JSON de estado
 curl --unix-socket /home/<user>/web/<dominio>/public_html/rust-app/rust.sock http://localhost/api/status
 
-# Plantilla activa (debe ser "rust")
-/usr/local/hestia/bin/v-list-web-domain <user> <dominio> json | grep -i '"TPL"'
+# Plantilla activa: TPL="rust" (nginx-only) o PROXY="rust" (Apache2+nginx)
+/usr/local/hestia/bin/v-list-web-domain <user> <dominio> json | grep -iE '"TPL"|"PROXY"'
 
 # Permisos del socket (esperado: srw-rw-rw-)
 ls -l /home/<user>/web/<dominio>/public_html/rust-app/rust.sock
@@ -276,10 +300,14 @@ Rust-Hestiavp/
 │   │   ├── v-run-cli-cmd                   # 1.10.10 + cargo/rustc en whitelist
 │   │   ├── v-add-rust-app                  # Crea/inicia el servicio systemd
 │   │   └── v-delete-rust-app               # Elimina el servicio systemd
-│   ├── templates/nginx/php-fpm/
-│   │   ├── rust.tpl                        # Proxy inverso HTTP
-│   │   └── rust.stpl                       # Proxy inverso HTTPS
-│   ├── HestiaApp-rust-methods.php          # Métodos insertados en HestiaApp
+│   ├── templates/nginx/
+│   │   ├── rust.tpl                        # PROXY template HTTP (Apache2 + nginx)
+│   │   ├── rust.stpl                       # PROXY template HTTPS (Apache2 + nginx)
+│   │   └── php-fpm/
+│   │       ├── rust.tpl                    # Web template HTTP (nginx + php-fpm)
+│   │       └── rust.stpl                   # Web template HTTPS (nginx + php-fpm)
+│   ├── HestiaApp-rust-methods.php          # runCargo/createRustApp/deleteRustApp
+│   ├── HestiaApp-proxy-method.php          # changeProxyTemplate
 │   └── patch_hestiaapp.py                  # Parcheo idempotente
 └── scripts/
     └── install-rust-toolchain.sh           # rustup + stable global
@@ -294,8 +322,9 @@ Rust-Hestiavp/
 | `bin/v-run-cli-cmd` | Se añaden `cargo` y `rustc` a la lista blanca de comandos. |
 | `bin/v-add-rust-app` | Nuevo comando: valida usuario/dominio, genera la unidad systemd, la habilita y la reinicia. |
 | `bin/v-delete-rust-app` | Nuevo comando: para, deshabilita y elimina la unidad systemd. |
-| `web/src/app/System/HestiaApp.php` | Se añaden `runCargo()`, `createRustApp()` y `deleteRustApp()`; timeout de 300 s a 900 s. |
-| `data/templates/web/nginx/php-fpm/rust.tpl` / `.stpl` | Nuevas plantillas de reverse proxy al socket. |
+| `web/src/app/System/HestiaApp.php` | Se añaden `runCargo()`, `createRustApp()`, `deleteRustApp()` y `changeProxyTemplate()`; timeout de 300 s a 900 s. |
+| `data/templates/web/nginx/php-fpm/rust.tpl` / `.stpl` | Plantillas web de reverse proxy al socket (stack nginx + php-fpm). |
+| `data/templates/web/nginx/rust.tpl` / `.stpl` | Plantillas PROXY de reverse proxy al socket (stack Apache2 + nginx proxy). |
 | `web/src/app/WebApp/Installers/Rust/` | Nueva app de Quick Install. |
 
 ### Por qué hace falta el parche
@@ -368,8 +397,14 @@ En HestiaCP v1.10.10 el Quick Install está pensado solo para apps PHP:
   - Revisa permisos de `public_html/rust-app/rust.sock` (`srw-rw-rw-`) y de los
     directorios padres (deben permitir traversal a `www-data`).
 - **403/404 o se sirve el código fuente**
-  - La plantilla activa no es `rust`; compruébalo con `v-list-web-domain ... json`
-    y aplica `v-change-web-domain-tpl <user> <dominio> rust`.
+  - La plantilla activa no es `rust`.
+  - En **nginx + php-fpm**: `v-change-web-domain-tpl <user> <dominio> rust`.
+  - En **Apache2 + nginx proxy**: `v-change-web-domain-proxy-tpl <user> <dominio> rust`
+    (o panel → Proxy Template → rust).
+  - Comprueba `v-list-web-domain <user> <dominio> json | grep -iE '"TPL"|"PROXY"'`.
+- **La plantilla `rust` no aparece en Proxy Template**
+  - Falta instalar `data/templates/web/nginx/rust.tpl` y `rust.stpl`; ejecuta
+    `sudo bash install.sh` (opción [1] o [3]) y refresca el panel.
 
 ---
 
