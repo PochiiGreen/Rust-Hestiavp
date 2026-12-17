@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Rust">
+  <rect width="200" height="200" rx="28" fill="#1b1b1f"/>
+  <g transform="translate(100 100)" fill="#CE4A2D">
+    <rect x="-10" y="-80" width="20" height="38" rx="3"/>
+    <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(45)"/>
+    <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(90)"/>
+    <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(135)"/>
+    <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(180)"/>
+    <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(225)"/>
+    <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(270)"/>
+    <rect x="-10" y="-80" width="20" height="38" rx="3" transform="rotate(315)"/>
+    <circle r="58"/>
+  </g>
+  <circle cx="100" cy="100" r="44" fill="#1b1b1f"/>
+  <text x="100" y="127" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="74" font-weight="700" fill="#ffffff">R</text>
+</svg>

@@ -1,0 +1,98 @@
+#!/bin/bash
+# info: add rust web application service
+# options: USER DOMAIN [BINARY]
+#
+# example: v-add-rust-app admin example.com rust-app
+#
+# Creates, enables and starts a systemd service for a Rust web application
+# installed by the HestiaCP Quick Install App "Rust" (HestiaCP v1.10.10).
+# The service runs as the target user and listens on
+# ~/web/<domain>/public_html/rust-app/rust.sock, which nginx proxies to.
+
+#----------------------------------------------------------#
+#                Variables & Functions                     #
+#----------------------------------------------------------#
+
+user=$1
+domain=$2
+binary=$3
+
+# Includes
+# shellcheck source=/etc/hestiacp/hestia.conf
+source /etc/hestiacp/hestia.conf
+# shellcheck source=/usr/local/hestia/func/main.sh
+source $HESTIA/func/main.sh
+# shellcheck source=/usr/local/hestia/func/domain.sh
+source $HESTIA/func/domain.sh
+source_conf "$HESTIA/conf/hestia.conf"
+
+#----------------------------------------------------------#
+#                    Verifications                         #
+#----------------------------------------------------------#
+
+check_args '2' "$#" 'USER DOMAIN [BINARY]'
+format_domain
+is_format_valid 'user' 'domain'
+is_object_valid 'user' 'USER' "$user"
+is_object_valid 'web' 'DOMAIN' "$domain"
+is_object_unsuspended 'web' 'DOMAIN' "$domain"
+check_hestia_demo_mode
+
+if [ -z "$binary" ]; then
+	binary='rust-app'
+fi
+
+if ! [[ "$binary" =~ ^[A-Za-z0-9_-]+$ ]]; then
+	check_result "$E_INVALID" "invalid binary name :: $binary"
+fi
+
+project="$HOMEDIR/$user/web/$domain/public_html/rust-app"
+binary_path="$project/target/release/$binary"
+socket_path="$project/rust.sock"
+
+if [ ! -x "$binary_path" ]; then
+	check_result "$E_NOTEXIST" "Rust binary not found ($binary_path)"
+fi
+
+#----------------------------------------------------------#
+#                       Action                             #
+#----------------------------------------------------------#
+
+safe_domain="${domain//./-}"
+unit_name="hestia-rust-${user}-${safe_domain}.service"
+unit_file="/etc/systemd/system/$unit_name"
+
+cat > "$unit_file" << EOF
+[Unit]
+Description=Rust web application ${domain} (HestiaCP)
+After=network.target
+
+[Service]
+Type=simple
+User=${user}
+Group=${user}
+WorkingDirectory=${project}
+Environment=RUST_SOCKET=${socket_path}
+Environment=RUST_LOG=info
+ExecStart=${binary_path}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+chmod 644 "$unit_file"
+chown root:root "$unit_file"
+
+systemctl daemon-reload
+systemctl enable "$unit_name" > /dev/null 2>&1
+systemctl restart "$unit_name"
+check_result $? "Failed to start Rust application service $unit_name"
+
+# Logging
+log_event "$OK" "$ARGUMENTS"
+
+exit

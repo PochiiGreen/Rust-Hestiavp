@@ -1,0 +1,53 @@
+#!/bin/bash
+# info: delete rust web application service
+# options: USER DOMAIN
+#
+# example: v-delete-rust-app admin example.com
+#
+# Stops, disables and removes the systemd service created by v-add-rust-app.
+# The application files in ~/web/<domain>/rust-app are left untouched.
+
+#----------------------------------------------------------#
+#                Variables & Functions                     #
+#----------------------------------------------------------#
+
+user=$1
+domain=$2
+
+# Includes
+# shellcheck source=/etc/hestiacp/hestia.conf
+source /etc/hestiacp/hestia.conf
+# shellcheck source=/usr/local/hestia/func/main.sh
+source $HESTIA/func/main.sh
+# shellcheck source=/usr/local/hestia/func/domain.sh
+source $HESTIA/func/domain.sh
+source_conf "$HESTIA/conf/hestia.conf"
+
+#----------------------------------------------------------#
+#                    Verifications                         #
+#----------------------------------------------------------#
+
+check_args '2' "$#" 'USER DOMAIN'
+format_domain
+is_format_valid 'user' 'domain'
+is_object_valid 'user' 'USER' "$user"
+check_hestia_demo_mode
+
+#----------------------------------------------------------#
+#                       Action                             #
+#----------------------------------------------------------#
+
+safe_domain="${domain//./-}"
+unit_name="hestia-rust-${user}-${safe_domain}.service"
+unit_file="/etc/systemd/system/$unit_name"
+
+if [ -f "$unit_file" ]; then
+	systemctl disable --now "$unit_name" > /dev/null 2>&1
+	rm -f "$unit_file"
+	systemctl daemon-reload
+fi
+
+# Logging
+log_event "$OK" "$ARGUMENTS"
+
+exit
